@@ -16,11 +16,10 @@ export const formatearDecimales = (numero) => {
  * Garantías:
  *   ✓ El resultado tiene como máximo 1 decimal (.10, .20 … .90 ó .00)
  *   ✓ Nunca redondea hacia abajo → la caja nunca queda en déficit
- *   ✓ Departamentos con 0 habitantes siempre pagan S/ 0.00
+ *   ✓ Departamentos con 0 habitantes pagan sus costos fijos asignados (ej. limpieza)
  */
 export const redondeoEspecial = (monto, habitantes) => {
-  // Un departamento vacío NUNCA paga (aunque tenga costo fijo de limpieza asignado)
-  if (monto === 0 || habitantes === 0) return 0;
+  if (monto === 0) return 0;
 
   // Techo al 0.10 más cercano (1 decimal)
   return Math.ceil(monto * 10) / 10;
