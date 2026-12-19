@@ -1,6 +1,7 @@
 export const Input = ({ 
   label, 
   type = 'text', 
+  inputMode,
   value, 
   onChange, 
   placeholder = '',
@@ -19,6 +20,7 @@ export const Input = ({
       )}
       <input
         type={type}
+        inputMode={inputMode}
         value={value}
         onChange={onChange}
         placeholder={placeholder}

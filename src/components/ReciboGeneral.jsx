@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Droplet, Zap, Brush, Send, CheckCircle, Clock } from 'lucide-react';
+import { Droplet, Zap, Brush, Send, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 import { Card } from './ui/Card';
 import { Input } from './ui/Input';
 import { Button } from './ui/Button';
@@ -8,12 +8,9 @@ import { Button } from './ui/Button';
 const autoFormatearMonto = (valor, maxEnteros) => {
   if (valor === '') return '';
 
-  // 👇 ¡ESTO ES LO ÚNICO QUE TE FALTÓ AGREGAR AQUÍ! 👇
-  let valorConPunto = valor.replace(',', '.');
-
-  // 👇 Y AQUÍ CAMBIAR "valor" por "valorConPunto" 👇
+  const valorConPunto = valor.replace(',', '.');
   let limpio = valorConPunto.replace(/[^0-9.]/g, '');
-  
+
   // Evitar que pongan dos puntos (ej: 12.3.4)
   const partes = limpio.split('.');
   if (partes.length > 2) {
@@ -22,7 +19,7 @@ const autoFormatearMonto = (valor, maxEnteros) => {
 
   let [enteros, decimales] = limpio.split('.');
 
-  // Si se pasan del límite de enteros, forzamos el punto
+  // Si se pasan del límite de enteros, forzamos el punto decimal
   if (enteros && enteros.length > maxEnteros) {
     if (decimales === undefined) {
       decimales = enteros.slice(maxEnteros);
@@ -57,6 +54,7 @@ export const ReciboGeneral = ({
   const [montoAgua, setMontoAgua] = useState('');
   const [montoLuz, setMontoLuz] = useState('');
   const [montoLimpieza, setMontoLimpieza] = useState('');
+  const [confirmarAguaAlta, setConfirmarAguaAlta] = useState(false);
   const [guardadoExitoso, setGuardadoExitoso] = useState({ agua: false, luz: false, limpieza: false });
   
   // Verificar si cada servicio ya está registrado
@@ -65,13 +63,22 @@ export const ReciboGeneral = ({
   const limpiezaRegistrado = registros?.limpieza?.monto;
   
   const todosRegistrados = aguaRegistrado && luzRegistrado && limpiezaRegistrado;
+
+  const valorAguaNum = parseFloat(montoAgua);
+  const aguaValida = Number.isFinite(valorAguaNum) && valorAguaNum > 0;
+  const esAguaAlta = aguaValida && valorAguaNum >= 1000;
   
   const handleRegistrarAgua = async () => {
-    if (!montoAgua) return;
-    const exito = await onRegistrarAgua(parseFloat(montoAgua));
+    if (!aguaValida) return;
+    if (esAguaAlta && !confirmarAguaAlta) {
+      setConfirmarAguaAlta(true);
+      return;
+    }
+    const exito = await onRegistrarAgua(valorAguaNum);
     if (exito) {
       setGuardadoExitoso(prev => ({ ...prev, agua: true }));
       setMontoAgua('');
+      setConfirmarAguaAlta(false);
       setTimeout(() => setGuardadoExitoso(prev => ({ ...prev, agua: false })), 3000);
     }
   };
@@ -127,23 +134,35 @@ export const ReciboGeneral = ({
           <div className="space-y-3">
             <Input
               label="Monto del recibo de agua (S/)"
-              type="number"
-              inputMode="decimal"     
-              step="0.01"             // ✅ PERMITE DECIMALES         
+              type="text"
+              inputMode="decimal"
               value={montoAgua}
-              // REGLA: Límite de 3 enteros
-              onChange={(e) => setMontoAgua(autoFormatearMonto(e.target.value, 3))}
-              placeholder="0.00"
+              // REGLA: Límite de 4 enteros (pone el punto automático al escribir el 5.° dígito)
+              onChange={(e) => {
+                setMontoAgua(autoFormatearMonto(e.target.value, 4));
+                setConfirmarAguaAlta(false);
+              }}
+              placeholder="Ej: 1050.50"
               disabled={loading || mesCerrado}
             />
+            {esAguaAlta && (
+              <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-lg flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-amber-800">
+                  Monto mayor o igual a S/ 1,000 (<strong>S/ {valorAguaNum.toFixed(2)}</strong>). Verifica que el punto decimal esté bien ubicado antes de registrar.
+                </p>
+              </div>
+            )}
             <Button
               onClick={handleRegistrarAgua}
-              disabled={!montoAgua || loading || mesCerrado}
+              disabled={!aguaValida || loading || mesCerrado}
               className="w-full"
-              variant="primary"
+              variant={confirmarAguaAlta ? 'danger' : 'primary'}
             >
               <Send className="w-4 h-4 mr-2" />
-              Registrar Agua
+              {confirmarAguaAlta
+                ? `Confirmar S/ ${valorAguaNum.toFixed(2)}`
+                : 'Registrar Agua'}
             </Button>
             {guardadoExitoso.agua && (
               <div className="p-2 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
