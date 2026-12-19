@@ -1,6 +1,6 @@
 import { Card } from './ui/Card';
 
-export const TablaResultados = ({ resultados, mesId }) => {
+export const TablaResultados = ({ resultados, mesId, id = 'tabla-resultados' }) => {
   // Derivar el mes del mesId ("2026-05" → "mayo") — nunca usar new Date() para no sobreescribir el historial
   const mesNombre = mesId
     ? new Date(mesId + '-02').toLocaleDateString('es-PE', { month: 'long' })
@@ -16,7 +16,7 @@ export const TablaResultados = ({ resultados, mesId }) => {
   }
   
   return (
-    <Card id="tabla-resultados" className="overflow-x-auto p-0 overflow-hidden border border-gray-200 shadow-sm">
+    <Card id={id} className="overflow-x-auto p-0 overflow-hidden border border-gray-200 shadow-sm">
       <table className="w-full text-sm border-collapse">
         <thead>
           {/* Encabezado limpio y suave (Gris clarito) */}

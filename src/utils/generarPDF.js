@@ -154,28 +154,28 @@ export const generarPDF = (datos, mesId) => {
 };
 
 /**
- * Descarga el recibo como imagen PNG.
- * Usa exactamente el mismo buildDoc que generarPDF → mismo contenido garantizado.
- * Convierte la primera página del PDF a PNG via canvas interno de jsPDF.
+ * Abre una vista previa en vivo del PDF en una nueva pestaña del navegador.
  * @param {Object} datos - { totalAgua, totalLuz, totalLimpieza, resultados }
  * @param {string} mesId - formato YYYY-MM
  */
-export const generarImagen = (datos, mesId) => {
+export const previsualizarPDF = (datos, mesId) => {
   const doc = buildDoc(datos, mesId);
-
-  // Obtener el PDF como Blob y abrirlo en nueva pestaña
-  // El usuario puede hacer clic derecho → Guardar imagen, o en móvil compartir
   const pdfBlob = doc.output('blob');
   const url = URL.createObjectURL(pdfBlob);
 
-  // Intentar abrir en nueva pestaña (visor PDF del navegador)
   const ventana = window.open(url, '_blank');
-
-  // Si el navegador bloquea popups, descargar directamente como PDF con nombre .pdf
   if (!ventana) {
     doc.save(`Recibo_Mantenimiento_${mesId}.pdf`);
   }
 
-  // Limpiar URL del blob tras 30 segundos
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+
+/**
+ * Alias de compatibilidad: abre el PDF en una nueva pestaña.
+ * @param {Object} datos - { totalAgua, totalLuz, totalLimpieza, resultados }
+ * @param {string} mesId - formato YYYY-MM
+ */
+export const generarImagen = (datos, mesId) => {
+  previsualizarPDF(datos, mesId);
 };

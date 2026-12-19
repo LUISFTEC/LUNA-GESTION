@@ -1,13 +1,14 @@
 import html2canvas from 'html2canvas';
 
 /**
- * Captura el div con id="tabla-resultados" y lo descarga como imagen PNG.
+ * Captura el elemento indicado (por defecto #tabla-resultados) y lo descarga como imagen PNG.
  * @param {string} mesId - ID del mes en formato YYYY-MM (ej: "2026-09")
+ * @param {string} [elementId='tabla-resultados'] - ID del nodo DOM a capturar
  */
-export const generarImagen = async (mesId) => {
-  const elemento = document.getElementById('tabla-resultados');
+export const generarImagen = async (mesId, elementId = 'tabla-resultados') => {
+  const elemento = document.getElementById(elementId);
   if (!elemento) {
-    console.error('No se encontró el elemento #tabla-resultados');
+    console.error(`No se encontró el elemento #${elementId}`);
     return;
   }
 

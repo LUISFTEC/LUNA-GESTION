@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'; 
-import { Users, Receipt, ClipboardCheck } from 'lucide-react'; 
+import { ClipboardCheck, ImageDown, Eye } from 'lucide-react'; 
 import { useMesActual } from '../hooks/useMesActual';
 import { useFirestore } from '../hooks/useFirestore';
 import { useCalculoMes } from '../hooks/useCalculoMes';
@@ -8,12 +8,12 @@ import { ReciboGeneral } from './ReciboGeneral';
 import { VistaAdministrador } from './VistaAdministrador';
 import { Navbar } from './Navbar'; 
 import { Historial } from './Historial'; 
+import { EstadisticasDashboard } from './EstadisticasDashboard';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { TablaResultados } from './TablaResultados';
-import { generarPDF } from '../utils/generarPDF';
+import { generarPDF, previsualizarPDF } from '../utils/generarPDF';
 import { generarImagen } from '../utils/generarImagen';
-import { ImageDown } from 'lucide-react';
 
 // ---> NUEVO: Importamos el modal de login que creaste
 import { LoginModal } from './LoginModal'; 
@@ -33,9 +33,19 @@ export const Dashboard = () => {
   const [mostrarAdmin, setMostrarAdmin] = useState(false);
   const [historial, setHistorial] = useState([]);
   const [mostrarHistorial, setMostrarHistorial] = useState(false);
+  const [cargandoEstadisticas, setCargandoEstadisticas] = useState(false);
 
-  // ---> NUEVO: Estado para controlar si el modal de la contraseña está visible o no
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+
+  const cargarHistorial = async () => {
+    setCargandoEstadisticas(true);
+    try {
+      const data = await obtenerHistorialResultados();
+      setHistorial(data);
+    } finally {
+      setCargandoEstadisticas(false);
+    }
+  };
 
   useEffect(() => {
     if (resultados && Object.keys(resultados).length > 0) {
@@ -51,54 +61,50 @@ export const Dashboard = () => {
 
   const manejarVerHistorial = async () => {
     if (!mostrarHistorial) {
-      const data = await obtenerHistorialResultados();
-      setHistorial(data);
+      await cargarHistorial();
     }
     setMostrarHistorial(!mostrarHistorial);
     setMostrarAdmin(false); 
   };
 
-  // ---> NUEVO: Función que intercepta el clic en el Navbar (Escudo)
+  const manejarCambioTab = async (tabId) => {
+    setMostrarAdmin(false);
+    setMostrarHistorial(false);
+    setTabActiva(tabId);
+    if (tabId === 'estadisticas') {
+      await cargarHistorial();
+    }
+  };
+
+  // Intercepta el clic en el botón de administrador del Navbar
   const manejarClickEscudo = (intentarAbrir) => {
-    // Si intentan abrir el modo admin y no está abierto aún, mostramos el modal
     if (intentarAbrir && !mostrarAdmin) {
       setIsLoginOpen(true);
     } else {
-      // Si ya estaba abierto, simplemente lo cerramos (como un logout rápido)
       setMostrarAdmin(false);
     }
-    setMostrarHistorial(false); // Cerramos el historial por si acaso
+    setMostrarHistorial(false);
   };
 
-  // ---> NUEVO: Función que se ejecuta cuando la contraseña es correcta en el Modal
+  // Se ejecuta cuando la contraseña es correcta en el Modal
   const confirmarLogin = () => {
-    setIsLoginOpen(false); // Cerramos el cuadrito
-    setMostrarAdmin(true); // ¡Activamos la vista de administrador real!
+    setIsLoginOpen(false);
+    setMostrarAdmin(true);
   };
-
-  const nombreMes = mesId ? new Date(mesId + '-01').toLocaleDateString('es-PE', {
-    month: 'long', year: 'numeric'
-  }) : '';
-
-  const tabs = [
-    { id: 'registro', label: 'Personas', icon: Users },
-    { id: 'recibos', label: 'Recibos', icon: Receipt },
-    { id: 'resultados', label: 'Resultados', icon: ClipboardCheck }
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <Navbar 
-        nombreMes={nombreMes}
+        tabActiva={tabActiva}
+        onCambiarTab={manejarCambioTab}
         mostrarAdmin={mostrarAdmin}
-        // ---> MODIFICADO: Ahora pasamos nuestra nueva función para que pida clave primero
         setMostrarAdmin={manejarClickEscudo} 
         mostrarHistorial={mostrarHistorial}
         onVerHistorial={manejarVerHistorial}
         onVolverInicio={manejarVolverInicio}
       />
       
-      <main className="max-w-4xl mx-auto px-4 py-2">
+      <main className="max-w-4xl mx-auto px-4 py-4">
         
         {/* ---> NUEVO: Agregamos el componente Modal justo aquí al inicio del main */}
         <LoginModal 
@@ -129,30 +135,18 @@ export const Dashboard = () => {
         
         {mostrarAdmin && (
           <div className="mb-6">
-            <VistaAdministrador departamentos={departamentos} datosMes={datosMes} onEliminarDepartamento={eliminarDepartamento} onReabrirMes={reabrirMes} loading={loading} />
+            <VistaAdministrador
+              departamentos={departamentos}
+              datosMes={datosMes}
+              onEliminarDepartamento={eliminarDepartamento}
+              onReabrirMes={reabrirMes}
+              loading={loading}
+            />
           </div>
         )}
         
         {!mostrarAdmin && !mostrarHistorial && datosMes && (
-          <>
-            <div className="flex gap-2 mb-2 overflow-x-auto">
-              {tabs.map(tab => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setTabActiva(tab.id)}
-                    className={`flex items-center gap-2 px-2 py-1 rounded-lg font-medium transition-all ${
-                      tabActiva === tab.id ? 'bg-primary-600 text-white shadow-md' : 'bg-white text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" /> {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-            
-            <div className="animate-fadeIn">
+          <div className="animate-fadeIn">
               {tabActiva === 'registro' && <RegistroDepartamento departamentos={departamentos} onGuardar={guardarHabitantes} loading={loading} disabled={datosMes?.estado === 'cerrado'} />}
               {tabActiva === 'recibos' && <ReciboGeneral registros={datosMes?.recibos} onRegistrarAgua={registrarAgua} onRegistrarLuz={registrarLuz} onRegistrarLimpieza={registrarLimpieza} loading={loading} mesCerrado={datosMes?.estado === 'cerrado'} />}
               {tabActiva === 'resultados' && resultados && (
@@ -166,7 +160,15 @@ export const Dashboard = () => {
                     </div>
                   </Card>
                   <TablaResultados resultados={resultados} mesId={mesId} />
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      onClick={() => previsualizarPDF({ totalAgua: Number(datosMes?.recibos?.agua?.monto || 0), totalLuz: Number(datosMes?.recibos?.luz?.monto || 0), totalLimpieza: Number(datosMes?.recibos?.limpieza?.monto || 0), resultados }, mesId)}
+                      variant="info"
+                      className="flex items-center justify-center gap-2"
+                      title="Ver PDF en vivo"
+                    >
+                      <Eye className="w-4 h-4" /> Ver PDF
+                    </Button>
                     <Button
                       onClick={() => generarPDF({ totalAgua: Number(datosMes?.recibos?.agua?.monto || 0), totalLuz: Number(datosMes?.recibos?.luz?.monto || 0), totalLimpieza: Number(datosMes?.recibos?.limpieza?.monto || 0), resultados }, mesId)}
                       variant="primary"
@@ -184,8 +186,16 @@ export const Dashboard = () => {
                   </div>
                 </div>
               )}
-            </div>
-          </>
+              {tabActiva === 'estadisticas' && (
+                <EstadisticasDashboard
+                  historial={historial}
+                  mesActualId={mesId}
+                  resultadosActuales={resultados}
+                  onRecargar={cargarHistorial}
+                  cargando={cargandoEstadisticas}
+                />
+              )}
+          </div>
         )}
       </main>
       
